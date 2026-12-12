@@ -2,7 +2,7 @@
 
 Official JavaScript/TypeScript SDK for OddSockets real-time messaging platform.
 
-[![npm version](https://badge.fury.io/js/oddsockets-js.svg)](https://badge.fury.io/js/oddsockets-js)
+[![npm version](https://badge.fury.io/js/@oddsockets%2Fjs.svg)](https://badge.fury.io/js/@oddsockets%2Fjs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
 
@@ -11,15 +11,15 @@ Official JavaScript/TypeScript SDK for OddSockets real-time messaging platform.
 ### Installation
 
 ```bash
-npm install oddsockets-js
+npm install @oddsockets/js
 # or
-yarn add oddsockets-js
+yarn add @oddsockets/js
 ```
 
 ### Basic Usage
 
 ```javascript
-import OddSockets from 'oddsockets-js';
+import OddSockets from '@oddsockets/js';
 
 // Create client (auto-connects by default)
 const client = new OddSockets({
@@ -55,7 +55,7 @@ const client = new OddSockets({
   apiKey: 'your-api-key',
   userId: 'user123',           // Optional: custom user ID
   autoConnect: false,          // Optional: disable auto-connect
-  options: {                   // Optional: Socket.IO options
+  options: {                   // Optional: connection options
     transports: ['websocket'],
     timeout: 10000
   }
@@ -122,6 +122,12 @@ client.on('disconnected', (reason) => {
 
 client.on('reconnecting', (info) => {
   console.log(`Reconnecting... attempt ${info.attempt}/${info.maxAttempts}`);
+});
+
+// After a reconnect the SDK re-subscribes every channel you were subscribed to
+// (same options, same message handlers), then fires 'connected' and 'reconnected'.
+client.on('reconnected', () => {
+  console.log('Back online; channels re-subscribed');
 });
 
 client.on('error', (error) => {
@@ -277,7 +283,7 @@ try {
 ### 9. TypeScript Usage
 
 ```typescript
-import OddSockets, { Channel } from 'oddsockets-js';
+import OddSockets, { Channel } from '@oddsockets/js';
 
 interface MyMessage {
   text: string;
@@ -308,7 +314,7 @@ await channel.publish<MyMessage>({
 <!DOCTYPE html>
 <html>
 <head>
-  <script src="https://prodmedia.tyga.host/public/npm/@oddsocketsai/javascript-sdk@latest/dist/oddsockets.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@oddsockets/js@2.1.1/dist/oddsockets.min.js"></script>
 </head>
 <body>
   <script>
@@ -329,6 +335,46 @@ await channel.publish<MyMessage>({
 </html>
 ```
 
+### 11. Peer Links (direct player-to-player)
+
+For games that need a direct link between players (co-op, fast action), open a peer link
+to another player in a channel you are both subscribed to. Setup travels over your existing
+OddSockets connection; game data then flows player to player, or through a relay when no
+direct path forms. Until the link is up, and whenever it drops, data still reaches that one
+player through OddSockets.
+
+```javascript
+const channel = client.channel('squad-42');
+await channel.subscribe(() => {});
+
+// Open a link (both players may do this at the same moment)
+const link = channel.peer('player-2');
+
+// A link the other player opens arrives here
+channel.on('peer', (incoming) => {
+  incoming.on('message', (data, info) => console.log(info.reliable, data));
+});
+
+link.on('path', (path) => console.log('path:', path)); // 'channel' | 'direct' | 'relay' | 'closed'
+link.on('message', (data, info) => console.log(info.reliable ? 'event' : 'tick', data));
+
+link.sendUnreliable({ x: 10, y: 4 });      // latest-wins data such as positions
+link.sendReliable({ type: 'pickup', id: 7 }); // must arrive, in order
+console.log(link.roundTripMs);              // measured on the link, about once a second
+
+link.close();
+```
+
+- Two lanes: `sendUnreliable` (unordered, no retransmits) and `sendReliable` (ordered).
+  Objects travel as JSON; `ArrayBuffer` / typed arrays travel as bytes and arrive as `Uint8Array`.
+- `channel.peer(userId, { relayOnly: true })` connects only through a relay, so neither
+  player sees the other's network address.
+- Give every player its own `userId`.
+- Data on a link does not count as messages; data sent while the path is `'channel'` does,
+  and each such message is limited to 16 KB.
+- The same link works with players on the OddSockets Unity SDK (1.2.0+).
+- Outside the browser, pass a WebRTC implementation: `new OddSockets({ ..., peer: { RTCPeerConnection } })`.
+
 ## Enhanced Features
 
 Enhanced (Slack-like) events layer on top of the core pub/sub. The **send** side lives
@@ -338,7 +384,7 @@ methods return a `Promise` that resolves with the worker's response. The matchin
 react with `client.on('<event>', handler)`.
 
 ```javascript
-import OddSockets from 'oddsockets-js';
+import OddSockets from '@oddsockets/js';
 
 const client = new OddSockets({ apiKey: 'your-api-key', userId: 'alice' });
 await client.connect();
@@ -407,7 +453,7 @@ the trial.
 Scriptable signup (CLI):
 
 ```bash
-npm i -g oddsockets-cli
+npm i -g @oddsockets/cli
 oddsockets plans                                  # list live plan ids
 oddsockets signup you@studio.com --plan oddsockets-starter
 oddsockets publish smoke-test '{"hello":"world"}' # verify in one line

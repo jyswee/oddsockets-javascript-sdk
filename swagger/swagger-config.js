@@ -21,14 +21,14 @@ The OddSockets JavaScript SDK provides a simple, powerful interface for real-tim
 
 ### Installation
 \`\`\`bash
-npm install oddsockets-js
+npm install @oddsockets/js
 # or
-yarn add oddsockets-js
+yarn add @oddsockets/js
 \`\`\`
 
 ### Basic Usage
 \`\`\`javascript
-const OddSockets = require('oddsockets-js');
+const OddSockets = require('@oddsockets/js');
 
 const client = new OddSockets({
   apiKey: 'ak_live_1234567890abcdef'
@@ -41,35 +41,6 @@ channel.subscribe(message => {
 
 channel.publish('Hello, World!');
 \`\`\`
-
-### PubNub Migration
-\`\`\`javascript
-// Replace this:
-const pubnub = new PubNub({
-  publishKey: 'pub-c-...',
-  subscribeKey: 'sub-c-...'
-});
-
-// With this:
-const { PubNubCompat } = require('oddsockets-js');
-const pubnub = new PubNubCompat({
-  publishKey: 'ak_live_1234567890abcdef',
-  subscribeKey: 'ak_live_1234567890abcdef'
-});
-// All your existing PubNub code works unchanged!
-\`\`\`
-
-## Architecture (Hidden from You)
-
-The SDK automatically handles the complex cluster architecture:
-
-1. **SDK contacts Manager** for worker assignment
-2. **Manager returns worker URL** with session stickiness
-3. **SDK connects to assigned worker** transparently
-4. **All operations** happen on the assigned worker
-5. **Automatic failover** if worker becomes unavailable
-
-You never need to worry about any of this complexity!
 
 ## Interactive Examples
 
@@ -142,33 +113,6 @@ Use the "Try it out" buttons below to test SDK methods with real examples.`,
                 default: ['websocket', 'polling']
               }
             }
-          }
-        }
-      },
-      
-      PubNubCompatConfig: {
-        type: 'object',
-        required: ['publishKey'],
-        properties: {
-          publishKey: {
-            type: 'string',
-            description: 'Your OddSockets API key (replaces PubNub publishKey)',
-            example: 'ak_live_1234567890abcdef'
-          },
-          subscribeKey: {
-            type: 'string',
-            description: 'Same as publishKey for OddSockets (PubNub compatibility)',
-            example: 'ak_live_1234567890abcdef'
-          },
-          userId: {
-            type: 'string',
-            description: 'User ID',
-            example: 'user123'
-          },
-          managerUrl: {
-            type: 'string',
-            description: 'OddSockets manager URL',
-            example: 'https://connect.oddsockets.tyga.network'
           }
         }
       },
@@ -467,10 +411,6 @@ Use the "Try it out" buttons below to test SDK methods with real examples.`,
     {
       name: 'Channels',
       description: 'Channel operations (subscribe, publish, presence)'
-    },
-    {
-      name: 'PubNub Compatibility',
-      description: 'PubNub-compatible API for easy migration'
     },
     {
       name: 'Examples',

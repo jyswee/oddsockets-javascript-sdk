@@ -11,7 +11,7 @@
  *       
  *       **Code Example:**
  *       ```javascript
- *       const OddSockets = require('oddsockets-js');
+ *       const OddSockets = require('@oddsockets/js');
  *       
  *       const client = new OddSockets({
  *         apiKey: 'ak_live_1234567890abcdef',
@@ -567,79 +567,6 @@
  *                   type: string
  *                   format: date-time
 
- * /sdk/pubnub/create:
- *   post:
- *     tags:
- *       - PubNub Compatibility
- *     summary: Create PubNub-Compatible Client
- *     description: |
- *       Create a PubNub-compatible client for easy migration from PubNub to OddSockets.
- *       The compatibility layer keeps your existing call shapes, so you swap the keys, not the code.
- *       
- *       **Migration Example:**
- *       ```javascript
- *       // OLD: PubNub
- *       const pubnub = new PubNub({
- *         publishKey: 'pub-c-...',
- *         subscribeKey: 'sub-c-...'
- *       });
- *       
- *       // NEW: OddSockets (same API!)
- *       const { PubNubCompat } = require('oddsockets-js');
- *       const pubnub = new PubNubCompat({
- *         publishKey: 'ak_live_1234567890abcdef',
- *         subscribeKey: 'ak_live_1234567890abcdef'
- *       });
- *       
- *       // All your existing PubNub code works unchanged!
- *       ```
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/PubNubCompatConfig'
- *           examples:
- *             migration:
- *               summary: PubNub migration
- *               value:
- *                 publishKey: "ak_live_1234567890abcdef"
- *                 subscribeKey: "ak_live_1234567890abcdef"
- *                 userId: "user123"
- *                 managerUrl: "https://connect.oddsockets.tyga.network"
- *     responses:
- *       200:
- *         description: PubNub-compatible client created successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 clientType:
- *                   type: string
- *                   example: "PubNubCompat"
- *                 migration:
- *                   type: object
- *                   properties:
- *                     from:
- *                       type: string
- *                       example: "PubNub"
- *                     to:
- *                       type: string
- *                       example: "OddSockets"
- *                     benefits:
- *                       type: array
- *                       items:
- *                         type: string
- *                       example:
- *                         - "No per-message pricing"
- *                         - "32 KB maximum message size"
- *                         - "Per-message TTL and custom metadata"
- *                         - "Built-in usage analytics"
-
  * /sdk/examples/chat-app:
  *   get:
  *     tags:
@@ -678,44 +605,6 @@
  *                   type: boolean
  *                   example: true
 
- * /sdk/examples/pubnub-migration:
- *   get:
- *     tags:
- *       - Examples
- *     summary: PubNub Migration Example
- *     description: |
- *       Step-by-step example showing how to migrate from PubNub to OddSockets with minimal code changes.
- *       
- *       **Migration Steps:**
- *       1. Replace PubNub import with OddSockets PubNubCompat
- *       2. Update publishKey/subscribeKey to OddSockets API key
- *       3. Add optional managerUrl configuration
- *       4. All existing code works unchanged!
- *     responses:
- *       200:
- *         description: PubNub migration example
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 migration:
- *                   type: object
- *                   properties:
- *                     before:
- *                       type: string
- *                       description: Original PubNub code
- *                     after:
- *                       type: string
- *                       description: Migrated OddSockets code
- *                     changes:
- *                       type: array
- *                       items:
- *                         type: string
- *                     benefits:
- *                       type: array
- *                       items:
- *                         type: string
  */
 
 module.exports = {};

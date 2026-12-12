@@ -739,10 +739,6 @@
                         <i class="fas fa-bolt"></i>
                         High Performance
                     </span>
-                    <span class="badge">
-                        <i class="fas fa-sync-alt"></i>
-                        PubNub Compatible
-                    </span>
                 </div>
             </header>
 
@@ -767,13 +763,6 @@
                             TypeScript Ready
                         </h4>
                         <p>Full TypeScript support with comprehensive type definitions included.</p>
-                    </div>
-                    <div class="feature-card">
-                        <h4 class="feature-card-title">
-                            <i class="fas fa-sync-alt"></i>
-                            PubNub Compatible
-                        </h4>
-                        <p>Drop-in replacement for PubNub with migration utilities included.</p>
                     </div>
                     <div class="feature-card">
                         <h4 class="feature-card-title">
@@ -820,7 +809,7 @@
                                 Copy
                             </button>
                         </div>
-                        <pre><code class="language-bash">npm install @oddsocketsai/javascript-sdk</code></pre>
+                        <pre><code class="language-bash">npm install @oddsockets/js</code></pre>
                     </div>
                 </div>
 
@@ -833,7 +822,7 @@
                                 Copy
                             </button>
                         </div>
-                        <pre><code class="language-bash">yarn add @oddsocketsai/javascript-sdk</code></pre>
+                        <pre><code class="language-bash">yarn add @oddsockets/js</code></pre>
                     </div>
                 </div>
 
@@ -846,7 +835,7 @@
                                 Copy
                             </button>
                         </div>
-                        <pre><code class="language-html">&lt;script src="https://prodmedia.tyga.host/public/npm/@oddsocketsai/javascript-sdk@latest/dist/oddsockets.min.js"&gt;&lt;/script&gt;</code></pre>
+                        <pre><code class="language-html">&lt;script src="https://cdn.jsdelivr.net/npm/@oddsockets/js@2.0.2/dist/oddsockets.min.js"&gt;&lt;/script&gt;</code></pre>
                     </div>
                 </div>
             </section>
@@ -866,7 +855,7 @@
                             Copy
                         </button>
                     </div>
-                    <pre><code class="language-javascript">import OddSockets from '@oddsocketsai/javascript-sdk';
+                    <pre><code class="language-javascript">import OddSockets from '@oddsockets/js';
 
 const client = new OddSockets({
   apiKey: 'ak_live_1234567890abcdef'
@@ -883,35 +872,6 @@ channel.subscribe((message) => {
 channel.publish('Hello, World!');</code></pre>
                 </div>
 
-                <h3 class="section-subtitle">PubNub Migration</h3>
-                <div class="code-container">
-                    <div class="code-header">
-                        <span class="code-lang">javascript</span>
-                        <button class="code-copy" onclick="copyCode(this)">
-                            <i class="fas fa-copy"></i>
-                            Copy
-                        </button>
-                    </div>
-                    <pre><code class="language-javascript">import { PubNubCompat } from '@oddsocketsai/javascript-sdk';
-
-// Drop-in replacement for PubNub
-const pubnub = new PubNubCompat({
-  publishKey: 'ak_live_1234567890abcdef',
-  subscribeKey: 'ak_live_1234567890abcdef',
-  userId: 'user123'
-});
-
-pubnub.addListener({
-  message: function(messageEvent) {
-    console.log('Message:', messageEvent.message);
-  }
-});
-
-pubnub.subscribe({
-  channels: ['my-channel']
-});</code></pre>
-                </div>
-
                 <h3 class="section-subtitle">TypeScript Usage</h3>
                 <div class="code-container">
                     <div class="code-header">
@@ -921,7 +881,7 @@ pubnub.subscribe({
                             Copy
                         </button>
                     </div>
-                    <pre><code class="language-typescript">import OddSockets, { Channel, Message, PresenceInfo } from '@oddsocketsai/javascript-sdk';
+                    <pre><code class="language-typescript">import OddSockets, { Channel, Message, PresenceInfo } from '@oddsockets/js';
 
 const client: OddSockets = new OddSockets({
   apiKey: 'ak_live_1234567890abcdef'
@@ -1006,7 +966,7 @@ channel.publish(message, {
                 <p>Enhanced (Slack-like) events layer on top of the core pub/sub. The <strong>send</strong> side lives on <code>client.enhanced.*</code>; fire-and-forget actions return <code>undefined</code>, while query/request methods return a <code>Promise</code> that resolves with the worker's response. The matching <strong>broadcast</strong> is forwarded to the client's own event surface, so any subscriber can react with <code>client.on('&lt;event&gt;', handler)</code>.</p>
 
                 <h3>Typing, reactions &amp; queries</h3>
-                <pre><code class="language-javascript">import OddSockets from '@oddsocketsai/javascript-sdk';
+                <pre><code class="language-javascript">import OddSockets from '@oddsockets/js';
 
 const client = new OddSockets({ apiKey: 'your-api-key', userId: 'alice' });
 await client.connect();
@@ -1160,7 +1120,7 @@ await client.enhanced.completeChallenge({ challengeId: 'daily-500', outcome: 'co
                         </button>
                     </div>
                     <pre><code class="language-jsx">import React, { useState, useEffect } from 'react';
-import OddSockets from '@oddsocketsai/javascript-sdk';
+import OddSockets from '@oddsockets/js';
 
 function ChatComponent() {
   const [client, setClient] = useState(null);
@@ -1241,7 +1201,7 @@ function ChatComponent() {
 
 &lt;script&gt;
 import { ref, onMounted, onUnmounted } from 'vue';
-import OddSockets from '@oddsocketsai/javascript-sdk';
+import OddSockets from '@oddsockets/js';
 
 export default {
   name: 'ChatComponent',
@@ -1298,7 +1258,7 @@ export default {
                         </button>
                     </div>
                     <pre><code class="language-typescript">import { Component, OnInit, OnDestroy } from '@angular/core';
-import OddSockets from '@oddsocketsai/javascript-sdk';
+import OddSockets from '@oddsockets/js';
 
 @Component({
   selector: 'app-chat',
@@ -1364,7 +1324,7 @@ export class ChatComponent implements OnInit, OnDestroy {
                     </div>
                     <pre><code class="language-svelte">&lt;script&gt;
   import { onMount, onDestroy } from 'svelte';
-  import OddSockets from '@oddsocketsai/javascript-sdk';
+  import OddSockets from '@oddsockets/js';
 
   let client;
   let messages = [];
@@ -1433,7 +1393,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 import dynamic from 'next/dynamic';
 
 // Dynamically import OddSockets to avoid SSR issues
-const OddSockets = dynamic(() => import('@oddsocketsai/javascript-sdk'), {
+const OddSockets = dynamic(() => import('@oddsockets/js'), {
   ssr: false
 });
 
@@ -1446,7 +1406,7 @@ export default function ChatPage() {
   useEffect(() => {
     // Only run on client side
     if (typeof window !== 'undefined') {
-      import('@oddsocketsai/javascript-sdk').then((OddSocketsModule) => {
+      import('@oddsockets/js').then((OddSocketsModule) => {
         const OddSocketsClass = OddSocketsModule.default;
         
         const oddSocketsClient = new OddSocketsClass({
@@ -1546,7 +1506,7 @@ export default {
   async mounted() {
     // Dynamic import to avoid SSR issues
     if (process.client) {
-      const { default: OddSockets } = await import('@oddsocketsai/javascript-sdk');
+      const { default: OddSockets } = await import('@oddsockets/js');
       
       this.client = new OddSockets({
         apiKey: 'ak_live_1234567890abcdef'
@@ -1590,7 +1550,7 @@ export default {
                     </div>
                     <pre><code class="language-jsx">import { createSignal, createEffect, onCleanup } from 'solid-js';
 import { For } from 'solid-js';
-import OddSockets from '@oddsocketsai/javascript-sdk';
+import OddSockets from '@oddsockets/js';
 
 function ChatComponent() {
   const [client, setClient] = createSignal(null);

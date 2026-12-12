@@ -416,7 +416,7 @@
          
             <div class="logo">
                 <a href="/">
-                     <img src="https://prodmedia.tyga.host/public/tyga.cloud/landing/oddsockets.com/oddsockets-logo-words-white-256.png" alt="OddSockets" class="logo">
+                     <img src="https://prodmedia.tyga.host/public/tyga.cloud/landing/oddsockets.com/oddsockets-logo-words-256.png" alt="OddSockets" class="logo">
                 </a>  
             </div>
     </div>
@@ -447,7 +447,7 @@
                     Simple example showing how to connect, subscribe to a channel, and publish messages using the core SDK functionality.
                 </div>
                 <div class="code-block">
-                    <pre><code class="language-javascript">const OddSockets = require('@oddsocketsai/javascript-sdk');
+                    <pre><code class="language-javascript">const OddSockets = require('@oddsockets/js');
 
 const client = new OddSockets({
   apiKey: 'ak_live_1234567890abcdef'
@@ -475,54 +475,12 @@ channel.publish('Hello, World!');</code></pre>
                 </div>
             </div>
 
-            <!-- PubNub Migration Example -->
-            <div class="example-card">
-                <div class="example-header">
-                    <i class="fas fa-sync-alt example-icon"></i>
-                    <div class="example-title">PubNub Migration</div>
-                    <span class="example-status status-available">Available</span>
-                </div>
-                <div class="example-description">
-                    Drop-in replacement example showing how to migrate from PubNub to OddSockets with minimal code changes.
-                </div>
-                <div class="code-block">
-                    <pre><code class="language-javascript">// Replace PubNub with OddSockets
-const { PubNubCompat } = require('@oddsocketsai/javascript-sdk');
-
-const pubnub = new PubNubCompat({
-  publishKey: 'ak_live_1234567890abcdef',
-  subscribeKey: 'ak_live_1234567890abcdef',
-  userId: 'user123'
-});
-
-// Same API as PubNub!
-pubnub.addListener({
-  message: function(messageEvent) {
-    console.log('Message:', messageEvent.message);
-  }
-});
-
-pubnub.subscribe({
-  channels: ['my-channel']
-});</code></pre>
-                </div>
-                <div class="example-actions">
-                    <a href="pubnub-migration.html" class="btn btn-primary">
-                        <i class="fas fa-code"></i>
-                        View Full Code
-                    </a>
-                    <a href="live-demo.html" class="btn btn-secondary">
-                        <i class="fas fa-play-circle"></i>
-                        Try Live Demo
-                    </a>
-                </div>
-            </div>
 
         </div>
     </div>
 
         <div class="footer">
-            <p>&copy; 2025 Tyga.Cloud Ltd. oddsockets.com is a division of Tyga.Cloud Ltd. All rights reserved.</p>
+            <p>&copy; <script>document.write(new Date().getFullYear())</script> Tyga.Cloud Ltd. oddsockets.com is a division of Tyga.Cloud Ltd. All rights reserved.</p>
         </div>
 
     <script>

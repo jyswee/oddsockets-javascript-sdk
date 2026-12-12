@@ -97,13 +97,10 @@ app.get('/api/sdk/info', (req, res) => {
     version: '1.0.0',
     description: 'Official JavaScript SDK for OddSockets real-time messaging',
     features: [
-      'Automatic load balancing (Manager → Worker)',
-      'PubNub compatibility layer',
       'Real-time WebSocket messaging',
       'Presence tracking',
       'Message history',
-      'Automatic failover',
-      'Session stickiness'
+      'Automatic failover'
     ],
     benefits: [
       'No per-message pricing - a monthly message allowance',
@@ -113,7 +110,7 @@ app.get('/api/sdk/info', (req, res) => {
       'Built-in usage analytics',
       'Automatic failover and resubscribe'
     ],
-    installation: 'npm install oddsockets-js',
+    installation: 'npm install @oddsockets/js',
     repository: 'https://github.com/jyswee/oddsockets-javascript-sdk',
     documentation: 'https://docs.oddsockets.com/javascript/docs/'
   });
@@ -301,32 +298,6 @@ app.post('/sdk/channel/update-state', (req, res) => {
   });
 });
 
-app.post('/sdk/pubnub/create', (req, res) => {
-  const { publishKey, subscribeKey, userId, managerUrl } = req.body;
-  
-  res.json({
-    success: true,
-    clientType: 'PubNubCompat',
-    migration: {
-      from: 'PubNub',
-      to: 'OddSockets',
-      benefits: [
-        'No per-message pricing - a monthly message allowance',
-        '32 KB maximum message size',
-        'Per-message TTL and custom metadata',
-        'Built-in usage analytics',
-        'Automatic failover, reconnect and resubscribe'
-      ]
-    },
-    config: {
-      publishKey: publishKey?.substring(0, 12) + '...',
-      subscribeKey: subscribeKey?.substring(0, 12) + '...',
-      userId: userId,
-      managerUrl: managerUrl || 'https://connect.oddsockets.tyga.network'
-    }
-  });
-});
-
 // Example endpoints
 app.get('/sdk/examples/chat-app', (req, res) => {
   res.json({
@@ -342,7 +313,7 @@ app.get('/sdk/examples/chat-app', (req, res) => {
       'Error handling'
     ],
     code: `
-const OddSockets = require('oddsockets-js');
+const OddSockets = require('@oddsockets/js');
 
 class ChatApp {
   constructor(apiKey, userId) {
@@ -415,73 +386,6 @@ await chat.joinChannel('general');
 await chat.sendMessage('Hello, everyone!');
     `,
     runnable: true
-  });
-});
-
-app.get('/sdk/examples/pubnub-migration', (req, res) => {
-  res.json({
-    migration: {
-      before: `
-// PubNub (BEFORE)
-const pubnub = new PubNub({
-  publishKey: 'pub-c-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-  subscribeKey: 'sub-c-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-  userId: 'user123'
-});
-
-pubnub.addListener({
-  message: function(messageEvent) {
-    console.log('Message:', messageEvent.message);
-  }
-});
-
-pubnub.subscribe({
-  channels: ['my-channel']
-});
-
-pubnub.publish({
-  channel: 'my-channel',
-  message: 'Hello, World!'
-});
-      `,
-      after: `
-// OddSockets (AFTER) - Same API!
-const { PubNubCompat } = require('oddsockets-js');
-const pubnub = new PubNubCompat({
-  publishKey: 'ak_live_1234567890abcdef',    // Your OddSockets API key
-  subscribeKey: 'ak_live_1234567890abcdef',  // Same as publishKey
-  userId: 'user123'
-});
-
-pubnub.addListener({
-  message: function(messageEvent) {
-    console.log('Message:', messageEvent.message);
-  }
-});
-
-pubnub.subscribe({
-  channels: ['my-channel']
-});
-
-pubnub.publish({
-  channel: 'my-channel',
-  message: 'Hello, World!'
-});
-      `,
-      changes: [
-        'Replace PubNub import with OddSockets PubNubCompat',
-        'Update publishKey to your OddSockets API key',
-        'Set subscribeKey to same value as publishKey',
-        'Add optional managerUrl if needed'
-      ],
-      benefits: [
-        'No per-message pricing - a monthly message allowance',
-        '32 KB maximum message size',
-        'Per-message TTL and custom metadata',
-        'Built-in usage analytics and monitoring',
-        'Automatic failover, reconnect and resubscribe'
-      ]
-    }
   });
 });
 

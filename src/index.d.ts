@@ -25,6 +25,8 @@ export interface OddSocketsConfig {
   userId?: string;
   options?: any;
   autoConnect?: boolean;
+  /** Default options for peer links, including links other players open. */
+  peer?: PeerOptions;
 }
 
 export interface WorkerInfo {
@@ -98,11 +100,77 @@ export interface MessageData {
   timestamp: string;
 }
 
+/** Which way a peer link's data is travelling right now. */
+export type PeerPath = 'channel' | 'direct' | 'relay' | 'closed';
+
+export interface PeerIceServer {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+export interface PeerOptions {
+  /** ICE servers to use. When omitted the worker is asked for them. */
+  iceServers?: PeerIceServer[];
+  /** Connect only through a relay, so neither player sees the other's network address. */
+  relayOnly?: boolean;
+  /** WebRTC implementation outside the browser. Defaults to the global RTCPeerConnection. */
+  RTCPeerConnection?: any;
+}
+
+export interface PeerMessageInfo {
+  reliable: boolean;
+  path: PeerPath;
+  from: string;
+}
+
+export interface PeerStats {
+  path: PeerPath;
+  roundTripMs: number | null;
+  localCandidateType: string | null;
+  remoteCandidateType: string | null;
+}
+
+/**
+ * A direct link to one other player in one channel. Unreliable lane for
+ * positions, reliable lane for events. Text frames carry JSON, binary frames
+ * carry bytes (delivered as Uint8Array).
+ */
+export declare class Peer extends EventEmitter {
+  readonly userId: string;
+  readonly path: PeerPath;
+  /** Round trip on the link in ms, updated about once a second; null until measured. */
+  readonly roundTripMs: number | null;
+
+  /** Send on the unreliable lane. Returns the path it went on. */
+  sendUnreliable(data: any): PeerPath;
+  /** Send on the reliable lane. Returns the path it went on. */
+  sendReliable(data: any): PeerPath;
+  getStats(): Promise<PeerStats>;
+  /** Close the link. The other player's link closes too. */
+  close(): void;
+
+  on(event: 'message', listener: (data: any, info: PeerMessageInfo) => void): this;
+  on(event: 'path', listener: (path: PeerPath) => void): this;
+  on(event: 'restart', listener: (data: { reason: string; attempt: number }) => void): this;
+  on(event: 'close', listener: (data: { reason: string }) => void): this;
+  on(event: 'error', listener: (error: Error & { code?: string }) => void): this;
+  on(event: string, listener: (...args: any[]) => void): this;
+}
+
 export declare class Channel extends EventEmitter {
   constructor(name: string, client: OddSockets);
-  
+
   readonly name: string;
-  
+
+  /**
+   * Open a direct link to another player in this channel. Both players must be
+   * subscribed. A link the other player opens arrives as the 'peer' event.
+   */
+  peer(userId: string, options?: PeerOptions): Peer;
+  on(event: 'peer', listener: (peer: Peer) => void): this;
+  on(event: string, listener: (...args: any[]) => void): this;
+
   subscribe(callback: (message: MessageData) => void, options?: SubscriptionOptions): Promise<void>;
   unsubscribe(): Promise<void>;
   publish(message: any, options?: MessageOptions): Promise<any>;
@@ -139,41 +207,15 @@ export declare class OddSockets extends EventEmitter {
   on(event: 'disconnected', listener: (reason?: string) => void): this;
   on(event: 'error', listener: (error: Error) => void): this;
   on(event: 'reconnecting', listener: (data: { attempt: number; maxAttempts: number; delay: number }) => void): this;
+  /** Fired after a successful reconnect, once every previously subscribed channel has been re-subscribed. */
+  on(event: 'reconnected', listener: () => void): this;
   on(event: 'max_reconnect_attempts_reached', listener: () => void): this;
   on(event: 'worker_assigned', listener: (data: { workerId: string; workerUrl: string; session?: SessionInfo; clientIdentifier: string }) => void): this;
   on(event: 'token_refreshed', listener: (data: { expiresAt: number | null }) => void): this;
   on(event: string, listener: (...args: any[]) => void): this;
 }
 
-export interface PubNubCompatConfig {
-  publishKey: string;
-  subscribeKey: string;
-  managerUrl: string;
-  userId?: string;
-  options?: any;
-}
-
-export declare class PubNubCompat extends EventEmitter {
-  constructor(config: PubNubCompatConfig);
-  
-  subscribe(params: { channels: string | string[]; withPresence?: boolean; timetoken?: number }): void;
-  unsubscribe(params: { channels: string | string[] }): void;
-  publish(params: { channel: string; message: any; meta?: any }, callback?: (response: any) => void): Promise<any>;
-  history(params: { channel: string; count?: number; start?: number; end?: number }, callback?: (response: any) => void): Promise<any>;
-  hereNow(params: { channels: string | string[] }, callback?: (response: any) => void): Promise<any>;
-  setState(params: { channels: string | string[]; state: any }, callback?: (response: any) => void): Promise<any>;
-  
-  addListener(listener: any): void;
-  removeListener(listener: any): void;
-  removeAllListeners(): void;
-  
-  disconnect(): void;
-  reconnect(): void;
-  getSubscribedChannels(): string[];
-}
-
 export declare function create(config: OddSocketsConfig): OddSockets;
-export declare function createPubNubCompat(config: any): PubNubCompat;
 
 export declare const version: string;
 

@@ -4,6 +4,7 @@ const io = require('socket.io-client');
 const Channel = require('./Channel');
 const managerDiscovery = require('./ManagerDiscovery');
 const EnhancedFeatures = require('./EnhancedFeatures');
+const SDK_VERSION = require('../package.json').version;
 
 /**
  * OddSockets JavaScript SDK
@@ -42,7 +43,8 @@ class OddSockets extends EventEmitter {
       tokenRefreshLeadMs: config.tokenRefreshLeadMs || 120000,
       userId: config.userId,
       managerUrl: config.managerUrl,
-      options: config.options || {}
+      options: config.options || {},
+      peer: config.peer || {}
     };
 
     this.socket = null;
@@ -121,11 +123,28 @@ class OddSockets extends EventEmitter {
 
       // Step 2: Connect to assigned worker
       await this._connectToWorker();
-      
+
       this.connectionState = 'connected';
       this.reconnectAttempts = 0;
       this.reconnectDelay = 1000;
+
+      // A reconnect lands on a brand-new socket that the worker knows nothing
+      // about, so every channel the app was subscribed to must be subscribed
+      // again — otherwise the client reports connected+subscribed and silently
+      // receives nothing (BUG-2026-1029-0026). Done before 'connected' fires so
+      // app handlers see live channels.
+      const isReconnect = this._hasConnected;
+      this._hasConnected = true;
+      if (isReconnect) {
+        await this._resubscribeAll();
+        // Peer links survive a reconnect; tell each other player where we are now.
+        this.channels.forEach((ch) => ch.peers.forEach((link) => link._onReconnected()));
+      }
+
       this.emit('connected');
+      if (isReconnect) {
+        this.emit('reconnected');
+      }
       
     } catch (error) {
       this.connectionState = 'disconnected';
@@ -235,7 +254,7 @@ class OddSockets extends EventEmitter {
     const response = await axios.get(`${managerUrl}/api/tenant/usage`, {
       headers: {
         'X-API-Key': this.config.apiKey,
-        'User-Agent': 'OddSockets-JS-SDK/1.0.0'
+        'User-Agent': `OddSockets-JS-SDK/${SDK_VERSION}`
       },
       timeout: 10000
     });
@@ -325,7 +344,7 @@ class OddSockets extends EventEmitter {
       const response = await axios.get(`${managerUrl}/api/cluster/select-worker`, {
         params: selectParams,
         headers: {
-          'User-Agent': 'OddSockets-JS-SDK/1.0.0'
+          'User-Agent': `OddSockets-JS-SDK/${SDK_VERSION}`
         },
         timeout: 10000
       });
@@ -364,8 +383,21 @@ class OddSockets extends EventEmitter {
       throw new Error('No worker URL available');
     }
     
+    // Retire the previous socket before opening a new one. Left alive it keeps
+    // its own listeners and socket.io reconnection, so it could come back in
+    // parallel and deliver every message twice.
+    if (this.socket) {
+      this.socket.removeAllListeners();
+      this.socket.disconnect();
+      this.socket = null;
+    }
+
     return new Promise((resolve, reject) => {
       const socketOptions = {
+        // Reconnection is owned by _scheduleReconnect (fresh worker assignment
+        // and, in token mode, a fresh token). socket.io's built-in retry would
+        // reuse the old worker URL and handshake credential.
+        reconnection: false,
         // Present the minted token at the Socket.IO handshake in token mode; the
         // worker verifies auth.token (FEAT-2026-0824-0039). Otherwise send the
         // API key as before. (FEAT-2026-0824-0040)
@@ -472,6 +504,16 @@ class OddSockets extends EventEmitter {
       }
     });
 
+    // Peer link setup (FEAT-2026-1204-0042). A signal naming another of this
+    // player's connections is not for this one.
+    this.socket.on('peer_signal', (signal) => {
+      if (!signal || (signal.toConn && this.socket && signal.toConn !== this.socket.id)) return;
+      const channel = this.channels.get(signal.channel);
+      if (channel) {
+        channel._handlePeerSignal(signal);
+      }
+    });
+
     // Forward enhanced-feature broadcasts to the client event surface so apps can
     // listen with client.on('reaction_added', handler), etc. These are the events
     // the worker broadcasts to OTHER members of a room; the request/response acks
@@ -481,6 +523,21 @@ class OddSockets extends EventEmitter {
     });
   }
   
+  /**
+   * Internal: Re-send the subscription for every channel that was subscribed
+   * before the connection dropped. One failing channel does not stop the rest;
+   * its failure is reported through 'error'.
+   * @private
+   */
+  async _resubscribeAll() {
+    const subscribed = Array.from(this.channels.values()).filter((ch) => ch.subscribed);
+    await Promise.all(subscribed.map((ch) =>
+      ch._resubscribe().catch((error) => {
+        this.emit('error', new Error(`Re-subscribe to '${ch.name}' failed after reconnect: ${error.message}`));
+      })
+    ));
+  }
+
   /**
    * Internal: Schedule reconnection with exponential backoff
    * @private
@@ -615,7 +672,15 @@ class OddSockets extends EventEmitter {
   /**
    * Internal: schedule a one-shot refresh that re-mints the token shortly before
    * it expires and swaps it into the live socket handshake auth in place, with no
-   * reconnect. Emits 'token_refreshed' on success, 'error' on failure. (FEAT-2026-0824-0040)
+   * reconnect. Emits 'token_refreshed' on success, 'error' on failure.
+   * (FEAT-2026-0824-0040)
+   *
+   * A FAILED refresh (e.g. control-plane 429) is RETRIED instead of abandoned
+   * (FEAT-2026-1004-0110): one lost mint must not become a dropped match. The
+   * retry delay honors the server's Retry-After when the provider surfaces it
+   * (error.retryAfter, seconds — the /v1/token 429 body carries retryAfter:60),
+   * else falls back to 30s. Retries continue until the server-side expiry grace
+   * runs out (exp + ~90s), after which the next connect re-resolves anyway.
    * @private
    */
   _scheduleTokenRefresh() {
@@ -629,6 +694,11 @@ class OddSockets extends EventEmitter {
     const delay = this._tokenExpiresAt - Date.now() - lead;
     if (delay <= 0) return; // Too close to expiry to usefully schedule; next connect re-resolves.
 
+    this._armTokenRefresh(delay);
+  }
+
+  /** @private Arm the refresh timer; on failure re-arm with Retry-After backoff. */
+  _armTokenRefresh(delay) {
     this._tokenRefreshTimer = setTimeout(async () => {
       try {
         await this._resolveToken();
@@ -638,6 +708,16 @@ class OddSockets extends EventEmitter {
         this.emit('token_refreshed', { expiresAt: this._tokenExpiresAt });
       } catch (error) {
         this.emit('error', error);
+        // Keep retrying inside the stale-while-refresh window: the worker keeps
+        // the live socket alive for ~90s past exp, and failed mints are refunded
+        // by the control plane, so retrying is free and safe.
+        const retrySec = (error && typeof error.retryAfter === 'number' && error.retryAfter > 0)
+          ? error.retryAfter
+          : 30;
+        const retryMs = retrySec * 1000;
+        if (Date.now() + retryMs < this._tokenExpiresAt + 90000) {
+          this._armTokenRefresh(retryMs);
+        }
       }
     }, delay);
 

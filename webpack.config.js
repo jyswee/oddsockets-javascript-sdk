@@ -112,7 +112,7 @@ module.exports = (env, argv) => {
               } : {}
             },
             mangle: {
-              reserved: ['OddSockets', 'Channel', 'PubNubCompat']
+              reserved: ['OddSockets', 'Channel']
             },
             format: {
               comments: false

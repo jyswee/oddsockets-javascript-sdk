@@ -497,7 +497,7 @@ All data is formatted as JSON for easy inspection.</div>
                 <div class="demo-controls">
                     <div class="control-group">
                         <label class="control-label">API Key</label>
-                        <input type="text" class="control-input" id="apiKey" value="ak_mfmkde2e_35e4c5d98531551" placeholder="Enter your OddSockets API key">
+                        <input type="text" class="control-input" id="apiKey" placeholder="Enter your OddSockets API key">
                     </div>
                     
                     <div class="control-group">
@@ -508,11 +508,6 @@ All data is formatted as JSON for easy inspection.</div>
                     <div class="control-group">
                         <label class="control-label">Channel Name</label>
                         <input type="text" class="control-input" id="channelName" value="demo-channel" placeholder="Enter channel name">
-                    </div>
-                    
-                    <div class="control-group">
-                        <label class="control-label">Manager URL (optional - for custom endpoints)</label>
-                        <input type="text" class="control-input" id="managerUrl" placeholder="e.g., http://localhost:3001 or https://your-manager.com">
                     </div>
                     
                     <div class="btn-group">
@@ -593,7 +588,7 @@ Features you can test:
     </div>
 
     <!-- Load OddSockets SDK from CDN -->
-    <script src="https://prodmedia.tyga.host/public/npm/@oddsocketsai/javascript-sdk@latest/dist/oddsockets.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@oddsockets/js@2.0.2/dist/oddsockets.min.js" integrity="sha384-wbmPWsdShr01rt893BmHzO85XSQW+XWv7FOv2MJ1rXoEq/qOITcRd+0141Bgtq96" crossorigin="anonymous"></script>
 
     <script>
         // Use the actual OddSockets SDK from CDN
@@ -1037,7 +1032,7 @@ Features you can test:
         document.addEventListener('DOMContentLoaded', function() {
             log('🎯 OddSockets JavaScript SDK Live Demo Ready!');
             log('🔗 Using REAL OddSockets SDK from CDN:');
-            log('   https://prodmedia.tyga.host/public/npm/@oddsocketsai/javascript-sdk@latest/');
+            log('   https://cdn.jsdelivr.net/npm/@oddsockets/js@2.0.2/');
             log('🔑 You need a valid API key from https://oddsockets.com/signup');
             log('');
             log('📚 Real features you can test:');

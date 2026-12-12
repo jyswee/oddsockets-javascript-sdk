@@ -60,7 +60,7 @@ npx http-server . -p 8080   # then visit http://localhost:8080/demo/index.html
 Create two clients — a subscriber and a publisher — each on its own connection:
 
 ```js
-const OddSockets = require('oddsockets-js'); // resolves to the UMD bundle
+const OddSockets = require('@oddsockets/js'); // resolves to the UMD bundle
 
 const subscriber = new OddSockets({ apiKey, userId: 'alice' });
 const publisher  = new OddSockets({ apiKey, userId: 'bob' });

@@ -1,4 +1,6 @@
 const EventEmitter = require('eventemitter3');
+const Peer = require('./Peer');
+const PublishTracker = require('./PublishTracker');
 
 /**
  * Platform message size limit, enforced server-side
@@ -50,6 +52,62 @@ class Channel extends EventEmitter {
     this.presence = new Map();
     this.messageHistory = [];
     this.maxHistorySize = 100;
+    this.peers = new Map();
+    this._deadPeerSids = new Set();
+  }
+
+  /**
+   * Open a direct link to another player in this channel (FEAT-2026-1204-0042).
+   * Both players must be subscribed. Both may call peer() at the same time; the
+   * SDK settles who leads. Data sent before the link is up goes through the
+   * channel to that one player. A link the other player opens arrives as the
+   * channel's 'peer' event.
+   * @param {string} userId - The other player's userId
+   * @param {Object} [options] - See Peer; defaults come from the client's `peer` config
+   * @returns {Peer}
+   */
+  peer(userId, options = {}) {
+    if (userId === undefined || userId === null || String(userId) === '') {
+      throw new Error('userId is required');
+    }
+    const id = String(userId);
+    let link = this.peers.get(id);
+    if (!link) {
+      link = new Peer(this, id, { ...(this.client.config.peer || {}), ...options });
+      this.peers.set(id, link);
+    }
+    return link;
+  }
+
+  /**
+   * Internal: a peer_signal for this channel. A first message from a player
+   * with no link yet opens one and announces it through 'peer'.
+   * @private
+   */
+  _handlePeerSignal(signal) {
+    // A late message from a link that has closed (ours or theirs) is dropped,
+    // so it can't land in a newer link between the same two players.
+    if (signal.data && signal.data.s && this._deadPeerSids.has(signal.data.s)) return;
+    const from = String(signal.from);
+    let link = this.peers.get(from);
+    if (!link) {
+      if (signal.data && signal.data.k === 'bye') return;
+      link = new Peer(this, from, { ...(this.client.config.peer || {}), _incoming: true });
+      this.peers.set(from, link);
+      this.emit('peer', link);
+    }
+    link._handleSignal(signal);
+  }
+
+  /** @private */
+  _retirePeerSid(sid) {
+    this._deadPeerSids.add(sid);
+    if (this._deadPeerSids.size > 256) this._deadPeerSids.delete(this._deadPeerSids.values().next().value);
+  }
+
+  /** @private */
+  _removePeer(link) {
+    if (this.peers.get(link.userId) === link) this.peers.delete(link.userId);
   }
   
   /**
@@ -133,6 +191,54 @@ class Channel extends EventEmitter {
   }
   
   /**
+   * Internal: Re-send this channel's subscription on a new socket after a
+   * reconnect, reusing the original options. Message callbacks are already
+   * attached, so none are added. If the server refuses, the channel is marked
+   * unsubscribed so isSubscribed() tells the truth.
+   * @returns {Promise<void>}
+   * @private
+   */
+  _resubscribe() {
+    return new Promise((resolve, reject) => {
+      const socket = this.client._getSocket();
+      let timer = null;
+
+      const cleanup = () => {
+        clearTimeout(timer);
+        socket.off('subscribed', onSubscribed);
+        socket.off('error', onError);
+      };
+
+      const onSubscribed = (data) => {
+        if (data.channel === this.name) {
+          cleanup();
+          resolve();
+        }
+      };
+
+      const onError = (error) => {
+        cleanup();
+        this.subscribed = false;
+        reject(error);
+      };
+
+      socket.on('subscribed', onSubscribed);
+      socket.on('error', onError);
+
+      socket.emit('subscribe', {
+        channel: this.name,
+        options: this.options
+      });
+
+      timer = setTimeout(() => {
+        cleanup();
+        this.subscribed = false;
+        reject(new Error('Subscription timeout'));
+      }, 10000);
+    });
+  }
+
+  /**
    * Unsubscribe from the channel
    * @returns {Promise<void>}
    */
@@ -152,6 +258,8 @@ class Channel extends EventEmitter {
         if (data.channel === this.name) {
           this.subscribed = false;
           this.removeAllListeners('message');
+          // Signalling needs the subscription, so links in this channel end with it.
+          Array.from(this.peers.values()).forEach((link) => link.close());
           
           socket.off('unsubscribed', onUnsubscribed);
           socket.off('error', onError);
@@ -203,38 +311,11 @@ class Channel extends EventEmitter {
       throw error;
     }
     
-    return new Promise((resolve, reject) => {
-      const socket = this.client._getSocket();
-      
-      const onPublished = (data) => {
-        if (data.channel === this.name) {
-          socket.off('published', onPublished);
-          socket.off('error', onError);
-          resolve(data);
-        }
-      };
-      
-      const onError = (error) => {
-        socket.off('published', onPublished);
-        socket.off('error', onError);
-        reject(error);
-      };
-      
-      socket.on('published', onPublished);
-      socket.on('error', onError);
-      
-      socket.emit('publish', {
-        channel: this.name,
-        message: message,
-        options: options
-      });
-      
-      // Timeout fallback
-      setTimeout(() => {
-        socket.off('published', onPublished);
-        socket.off('error', onError);
-        reject(new Error('Publish timeout'));
-      }, 10000);
+    // Each publish gets its own answer, success or refusal (see PublishTracker).
+    return PublishTracker.for(this.client._getSocket()).publish({
+      channel: this.name,
+      message: message,
+      options: options
     });
   }
   
